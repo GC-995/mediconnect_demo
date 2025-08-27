@@ -3,6 +3,10 @@ const dotenv = require("dotenv");
 const cors = require("cors");
 const connectDB = require("./config/db");
 const errorHandler = require("./middleware/errorHandler");
+const appointmentRoutes = require("./routes/appointmentRoutes");
+const patientRoutes = require("./routes/patientRoutes");
+// app.use("/api/appointments", appointmentRoutes);
+
 
 dotenv.config();
 connectDB();
@@ -15,7 +19,8 @@ app.use(express.json());
 app.use("/api/auth", require("./routes/authRoutes"));
 app.use("/api/patients", require("./routes/patientRoutes"));
 app.use("/api/doctors", require("./routes/doctorRoutes"));
-
+app.use("/api/appointments", appointmentRoutes);
+app.use("/api/patients", patientRoutes);
 // Error Handler
 app.use(errorHandler);
 

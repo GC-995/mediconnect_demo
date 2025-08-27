@@ -5,7 +5,12 @@ const userSchema = new mongoose.Schema({
     name: { type: String, required: true },
     email: { type: String, required: true, unique: true },
     password: { type: String, required: true },
-    role: { type: String, enum: ["patient", "doctor"], required: true }
+    role: { type: String, enum: ["patient", "doctor"], required: true },
+    speciality: {
+    type: String,
+    required: function() { return this.role === "doctor"; },
+    enum: [ "general", "gyanae", "ent", "physiotherapist", "dentist", "ortho", "derma" ]
+  }
 }, { timestamps: true });
 
 // Hash password before saving
