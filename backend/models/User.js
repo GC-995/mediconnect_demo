@@ -10,7 +10,27 @@ const userSchema = new mongoose.Schema({
     type: String,
     required: function() { return this.role === "doctor"; },
     enum: [ "general", "gyanae", "ent", "physiotherapist", "dentist", "ortho", "derma" ]
-  }
+  },
+      // Patient profile fields
+    age: { type: Number, min: 0 },
+    gender: { type: String, enum: ["male", "female", "other"] },
+    phone: { type: String },
+    medicalHistory: [
+      {
+        description: { type: String },
+        date: { type: Date, default: Date.now },
+      }
+    ],
+    // You can add doctor-specific fields here or create a separate schema if preferred
+    qualification: { type: String },
+    experience: { type: Number, min: 0 },
+    clinicAddress: { type: String },
+    availability: [
+      {
+        day: String, 
+        slots: [String]
+      }
+    ],
 }, { timestamps: true });
 
 // Hash password before saving
