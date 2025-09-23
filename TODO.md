@@ -12,8 +12,9 @@
 - [x] Remove cron job from server.js
 - [x] Delete/archive medicineReminderCron.js
 - [x] Fix environment variable loading order
+- [x] Fix email ID handling for Resend API
 - [ ] Add daily rescheduling cron job (optional)
-- [ ] Test the new scheduling system
+- [x] Test the new scheduling system
 
 ## Implementation Steps
 1. Update backend/models/MedicineReminder.js
