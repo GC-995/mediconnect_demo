@@ -55,7 +55,10 @@ const AppointmentsPage = () => {
     try {
       setLoading(true);
       const token = localStorage.getItem("mediconnectToken");
-      const res = await axios.get("http://localhost:5000/api/patients/appointments", {
+      const endpoint = user?.role === "doctor"
+        ? "http://localhost:5000/api/doctors/appointments"
+        : "http://localhost:5000/api/patients/appointments";
+      const res = await axios.get(endpoint, {
         headers: { Authorization: `Bearer ${token}` }
       });
       setAppointments(res.data);

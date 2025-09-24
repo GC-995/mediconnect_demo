@@ -52,7 +52,10 @@ const PrescriptionsPage = () => {
     try {
       setLoading(true);
       const token = localStorage.getItem("mediconnectToken");
-      const res = await axios.get("http://localhost:5000/api/patients/prescriptions", {
+      const endpoint = user?.role === "doctor"
+        ? "http://localhost:5000/api/doctors/prescriptions"
+        : "http://localhost:5000/api/patients/prescriptions";
+      const res = await axios.get(endpoint, {
         headers: { Authorization: `Bearer ${token}` }
       });
       setPrescriptions(res.data);

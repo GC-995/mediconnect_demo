@@ -5,7 +5,7 @@ const appointmentSchema = new mongoose.Schema({
   doctorId: { type: mongoose.Schema.Types.ObjectId, ref: "User", required: true },
   appointmentDate: { type: Date, required: true },
   timeSlot: { type: String, required: true },
-  status: { type: String, enum: ["pending", "confirmed", "cancelled","approved"], default: "pending" },
+  status: { type: String, enum: ["pending", "confirmed", "cancelled","approved", "treated"], default: "pending" },
   notes: { type: String },
 }, { timestamps: true });
 

@@ -490,18 +490,54 @@ import {
   TextField,
   Alert,
   Paper,
+  Avatar,
+  IconButton,
+  Menu,
+  Tooltip,
+  MenuItem,
+  Card,
+  CardContent,
+  Grid,
+  Divider,
 } from "@mui/material";
+import {
+  LocalHospital,
+  Schedule,
+  Healing,
+  Person,
+  Receipt,
+  CalendarToday,
+  Close as CloseIcon,
+} from "@mui/icons-material";
+import { useNavigate } from "react-router-dom";
 import axios from "axios";
 import { useAuth } from "../contexts/AuthContext";
 
 const DoctorDashboard = () => {
   const { user, logout } = useAuth();
+  const navigate = useNavigate();
+
+  // Profile menu state
+  const [anchorEl, setAnchorEl] = useState(null);
+  const open = Boolean(anchorEl);
+
+  const handleMenuOpen = (event) => {
+    setAnchorEl(event.currentTarget);
+  };
+  const handleMenuClose = () => {
+    setAnchorEl(null);
+  };
+  const goToProfile = () => {
+    navigate("/profile");
+    handleMenuClose();
+  };
 
   const [problems, setProblems] = useState([]);
   const [selectedProblem, setSelectedProblem] = useState(null);
   const [medicines, setMedicines] = useState([{ name: "", dosage: "", frequency: "" }]);
   const [routines, setRoutines] = useState([{ activity: "", timing: "" }]);
   const [appointments, setAppointments] = useState([]);
+  const [treatedAppointments, setTreatedAppointments] = useState([]);
   const [error, setError] = useState("");
   const [success, setSuccess] = useState("");
 
@@ -590,6 +626,23 @@ const DoctorDashboard = () => {
     }
   };
 
+  const handleMarkAsTreated = async (caseId) => {
+    setError("");
+    setSuccess("");
+    try {
+      const token = localStorage.getItem("mediconnectToken");
+      await axios.post(
+        "http://localhost:5000/api/doctors/mark-treated",
+        { caseId },
+        { headers: { Authorization: `Bearer ${token}` } }
+      );
+      setSuccess("Patient marked as treated successfully");
+      fetchProblems();
+    } catch (err) {
+      setError(err.response?.data?.message || "Failed to mark patient as treated");
+    }
+  };
+
   const handleApproveAppointment = async (apptId) => {
     setError("");
     try {
@@ -605,14 +658,167 @@ const DoctorDashboard = () => {
     }
   };
 
+  // Fetch treated appointments
+  const fetchTreatedAppointments = async () => {
+    try {
+      const token = localStorage.getItem("mediconnectToken");
+      const res = await axios.get("http://localhost:5000/api/doctors/treated-appointments", {
+        headers: { Authorization: `Bearer ${token}` },
+      });
+      setTreatedAppointments(res.data);
+    } catch (err) {
+      setError("Failed to load treated appointments");
+    }
+  };
+
+  // Mark appointment as treated
+  const handleMarkAppointmentAsTreated = async (appointmentId) => {
+    setError("");
+    setSuccess("");
+    try {
+      const token = localStorage.getItem("mediconnectToken");
+      await axios.post(
+        "http://localhost:5000/api/doctors/mark-appointment-treated",
+        { appointmentId },
+        { headers: { Authorization: `Bearer ${token}` } }
+      );
+      setSuccess("Appointment marked as treated successfully");
+      fetchAppointments();
+      fetchTreatedAppointments();
+    } catch (err) {
+      setError(err.response?.data?.message || "Failed to mark appointment as treated");
+    }
+  };
+
+  useEffect(() => {
+    fetchProblems();
+    fetchAppointments();
+    fetchTreatedAppointments();
+  }, []);
+
   return (
-    <Box>
+    <Box sx={{ position: "relative", p: 2 }}>
+      {/* Top right corner avatar + buttons */}
+      <Box sx={{ position: "absolute", right: 16, top: 16, display: "flex", alignItems: "center", gap: 1 }}>
+        {/* Action buttons */}
+        <Box sx={{ display: "flex", gap: 1, mr: 2 }}>
+          <Button
+            variant="outlined"
+            size="small"
+            startIcon={<CalendarToday />}
+            onClick={() => navigate("/appointments")}
+            sx={{
+              borderColor: '#10b981',
+              color: '#10b981',
+              '&:hover': {
+                borderColor: '#059669',
+                backgroundColor: 'rgba(16, 185, 129, 0.04)',
+              }
+            }}
+          >
+            View Appointments
+          </Button>
+          <Button
+            variant="outlined"
+            size="small"
+            startIcon={<LocalHospital />}
+            onClick={() => navigate("/prescriptions")}
+            sx={{
+              borderColor: '#f59e0b',
+              color: '#f59e0b',
+              '&:hover': {
+                borderColor: '#d97706',
+                backgroundColor: 'rgba(245, 158, 11, 0.04)',
+              }
+            }}
+          >
+            View Prescriptions
+          </Button>
+        </Box>
+
+        {/* Avatar with menu */}
+        <Tooltip title="Account settings">
+          <IconButton
+            onClick={handleMenuOpen}
+            size="large"
+            sx={{
+              width: 56,
+              height: 56,
+              backgroundColor: 'rgba(37, 99, 235, 0.1)',
+              border: '2px solid #2563eb',
+              '&:hover': {
+                backgroundColor: 'rgba(37, 99, 235, 0.2)',
+                transform: 'scale(1.05)',
+              },
+              transition: 'all 0.2s ease-in-out',
+            }}
+          >
+            <Avatar
+              sx={{
+                width: 48,
+                height: 48,
+                fontSize: '1.2rem',
+                fontWeight: 'bold',
+                backgroundColor: '#2563eb',
+                color: 'white'
+              }}
+            >
+              {user.name.charAt(0).toUpperCase()}
+            </Avatar>
+          </IconButton>
+        </Tooltip>
+        <Menu
+          anchorEl={anchorEl}
+          open={open}
+          onClose={handleMenuClose}
+          PaperProps={{
+            elevation: 0,
+            sx: {
+              mt: 1.5,
+              overflow: "visible",
+              filter: "drop-shadow(0px 2px 8px rgba(0,0,0,0.32))",
+              "& .MuiAvatar-root": {
+                width: 32,
+                height: 32,
+                ml: -0.5,
+                mr: 1,
+              },
+              "&:before": {
+                content: '""',
+                display: "block",
+                position: "absolute",
+                top: 0,
+                right: 14,
+                width: 10,
+                height: 10,
+                bgcolor: "background.paper",
+                transform: "translateY(-50%) rotate(45deg)",
+                zIndex: 0,
+              },
+            },
+          }}
+          transformOrigin={{ horizontal: "right", vertical: "top" }}
+          anchorOrigin={{ horizontal: "right", vertical: "bottom" }}
+        >
+          <MenuItem onClick={goToProfile}>
+            <Avatar /> Profile
+          </MenuItem>
+          <Divider />
+          <MenuItem
+            onClick={() => {
+              logout();
+              handleMenuClose();
+            }}
+          >
+            <Avatar /> Logout
+          </MenuItem>
+        </Menu>
+      </Box>
+
+      {/* Main dashboard content */}
       <Typography variant="h4" mb={2}>
         Welcome, Dr. {user.name}
       </Typography>
-      <Button variant="outlined" color="error" sx={{ mb: 3 }} onClick={logout}>
-        Logout
-      </Button>
 
       {/* Assigned Problems */}
       <Typography variant="h6" mb={1}>
@@ -620,30 +826,48 @@ const DoctorDashboard = () => {
       </Typography>
       {error && <Alert severity="error" sx={{ mb: 2 }}>{error}</Alert>}
       {success && <Alert severity="success" sx={{ mb: 2 }}>{success}</Alert>}
-      <List sx={{ maxHeight: 300, overflowY: "auto", mb: 3, border: "1px solid #ccc", borderRadius: 1 }}>
+      <Grid container spacing={2} mb={3}>
         {problems.length === 0 && (
-          <Typography textAlign="center" p={2}>
-            No pending problems assigned.
-          </Typography>
+          <Grid item xs={12}>
+            <Card sx={{ p: 2, textAlign: 'center', backgroundColor: 'rgba(245, 245, 245, 0.8)' }}>
+              <Typography>No pending problems assigned.</Typography>
+            </Card>
+          </Grid>
         )}
         {problems.map((p) => (
-          <ListItem
-            key={p._id}
-            button
-            selected={selectedProblem?._id === p._id}
-            onClick={() => setSelectedProblem(p)}
-          >
-            <ListItemText
-              primary={`Patient: ${p.patientId.name}`}
-              secondary={`Problem: ${p.description} | Duration: ${p.duration}`}
-            />
-          </ListItem>
+          <Grid item xs={12} md={6} key={p._id}>
+            <Card
+              sx={{
+                cursor: 'pointer',
+                backgroundColor: selectedProblem?._id === p._id ? 'rgba(37, 99, 235, 0.1)' : 'white',
+                border: selectedProblem?._id === p._id ? '2px solid #2563eb' : '1px solid #e0e0e0',
+                '&:hover': {
+                  backgroundColor: 'rgba(37, 99, 235, 0.05)',
+                  transform: 'scale(1.02)',
+                },
+                transition: 'all 0.2s ease-in-out',
+              }}
+              onClick={() => setSelectedProblem(p)}
+            >
+              <CardContent>
+                <Typography variant="subtitle1" fontWeight="bold">
+                  Patient: {p.patientId.name}
+                </Typography>
+                <Typography variant="body2">
+                  Problem: {p.description}
+                </Typography>
+                <Typography variant="body2">
+                  Duration: {p.duration}
+                </Typography>
+              </CardContent>
+            </Card>
+          </Grid>
         ))}
-      </List>
+      </Grid>
 
       {/* Prescription Form */}
       {selectedProblem && (
-        <Paper sx={{ p: 2 }}>
+        <Card sx={{ p: 2, mb: 3 }}>
           <Typography variant="h6" gutterBottom>
             Prescription for {selectedProblem.patientId.name}'s Problem
           </Typography>
@@ -721,42 +945,110 @@ const DoctorDashboard = () => {
           ))}
           <Button onClick={handleAddRoutine}>Add Routine</Button>
 
-          <Box mt={3}>
+          <Box mt={3} display="flex" gap={2}>
             <Button variant="contained" onClick={handleSubmitPrescription}>
               Submit Prescription
             </Button>
+            {selectedProblem.status === "prescribed" && (
+              <Button
+                variant="contained"
+                color="success"
+                onClick={() => handleMarkAsTreated(selectedProblem._id)}
+              >
+                Mark as Treated
+              </Button>
+            )}
           </Box>
-        </Paper>
+        </Card>
       )}
 
       {/* Assigned Appointments */}
       <Typography variant="h6" mb={1} mt={4}>
         Assigned Appointments
       </Typography>
-      {appointments.length === 0 && (
-        <Typography textAlign="center" p={2}>
-          No appointments assigned.
-        </Typography>
-      )}
-      <List sx={{ maxHeight: 300, overflowY: "auto", mb: 3, border: "1px solid #ccc", borderRadius: 1 }}>
+      <Grid container spacing={2}>
+        {appointments.length === 0 && (
+          <Grid item xs={12}>
+            <Card sx={{ p: 2, textAlign: 'center', backgroundColor: 'rgba(245, 245, 245, 0.8)' }}>
+              <Typography>No appointments assigned.</Typography>
+            </Card>
+          </Grid>
+        )}
         {appointments.map((appt) => (
-          <ListItem key={appt._id} sx={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
-            <ListItemText
-              primary={`Patient: ${appt.patientId.name}`}
-              secondary={`Date: ${new Date(appt.appointmentDate).toLocaleDateString()} | Time: ${appt.timeSlot} | Status: ${appt.status}`}
-            />
-            {appt.status === "pending" && (
-              <Button
-                variant="contained"
-                color="success"
-                onClick={() => handleApproveAppointment(appt._id)}
-              >
-                Approve
-              </Button>
-            )}
-          </ListItem>
+          <Grid item xs={12} md={6} key={appt._id}>
+            <Card sx={{ p: 2 }}>
+              <CardContent>
+                <Typography variant="subtitle1" fontWeight="bold">
+                  Patient: {appt.patientId.name}
+                </Typography>
+                <Typography variant="body2">
+                  Date: {new Date(appt.appointmentDate).toLocaleDateString()}
+                </Typography>
+                <Typography variant="body2">
+                  Time: {appt.timeSlot}
+                </Typography>
+                <Typography variant="body2">
+                  Status: {appt.status}
+                </Typography>
+                {appt.status === "pending" && (
+                  <Button
+                    variant="contained"
+                    color="success"
+                    onClick={() => handleApproveAppointment(appt._id)}
+                    sx={{ mt: 1 }}
+                  >
+                    Approve
+                  </Button>
+                )}
+                {appt.status === "approved" && (
+                  <Button
+                    variant="contained"
+                    color="primary"
+                    onClick={() => handleMarkAppointmentAsTreated(appt._id)}
+                    sx={{ mt: 1 }}
+                  >
+                    Mark as Treated
+                  </Button>
+                )}
+              </CardContent>
+            </Card>
+          </Grid>
         ))}
-      </List>
+      </Grid>
+
+      {/* Patients Treated Section */}
+      <Typography variant="h6" mb={1} mt={4}>
+        Patients Treated
+      </Typography>
+      <Grid container spacing={2}>
+        {treatedAppointments.length === 0 && (
+          <Grid item xs={12}>
+            <Card sx={{ p: 2, textAlign: 'center', backgroundColor: 'rgba(245, 245, 245, 0.8)' }}>
+              <Typography>No patients treated yet.</Typography>
+            </Card>
+          </Grid>
+        )}
+        {treatedAppointments.map((appt) => (
+          <Grid item xs={12} md={6} key={appt._id}>
+            <Card sx={{ p: 2, backgroundColor: 'rgba(16, 185, 129, 0.1)', border: '1px solid #10b981' }}>
+              <CardContent>
+                <Typography variant="subtitle1" fontWeight="bold" color="#059669">
+                  Patient: {appt.patientId.name}
+                </Typography>
+                <Typography variant="body2" color="#059669">
+                  Date: {new Date(appt.appointmentDate).toLocaleDateString()}
+                </Typography>
+                <Typography variant="body2" color="#059669">
+                  Time: {appt.timeSlot}
+                </Typography>
+                <Typography variant="body2" color="#059669">
+                  Status: Treated ✅
+                </Typography>
+              </CardContent>
+            </Card>
+          </Grid>
+        ))}
+      </Grid>
     </Box>
   );
 };
